@@ -15,15 +15,16 @@ export interface Theme {
   ink: string;
   heroNames: Record<HeroKind, string>;
   attackerNames: Record<AttackerKind, string>;
-  words: { start: string; play: string; won: string[]; lost: string[]; drop: string };
+  words: { start: string; won: string[]; lost: string[]; drop: string };
   /** Page colours for the buttons and panels around the canvas. */
-  css: Record<'--bg' | '--panel' | '--text' | '--soft' | '--accent' | '--onaccent' | '--line' | '--star', string>;
-  fontUrl: string;
+  css: Record<'--page' | '--table' | '--ink' | '--main' | '--other' | '--line' | '--cheap' | '--star' | '--off', string>;
+  /** The lettering, shipped inside the game so it needs no network. */
+  font: { family: string; url: string };
 
   backdrop(c: Ctx, w: number, h: number, scale: number): void;
   block(c: Ctx, b: Block): void;
   hazard(c: Ctx, b: Block, t: number): void;
-  spawner(c: Ctx, w: Wave, t: number): void;
+  spawner(c: Ctx, w: Wave): void;
   warning(c: Ctx, w: Wave, t: number): void;
   line(c: Ctx, pts: Pt[], width: number, wet: boolean): void;
   drop(c: Ctx, p: Pt, t: number): void;

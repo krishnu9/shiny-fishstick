@@ -14,6 +14,7 @@ npm run build       # writes dist/index.html, which runs on its own
 | `src/sim.ts` | The rules and physics, with no drawing, sound or input |
 | `src/levels.ts` | The eight levels, written in roles rather than characters |
 | `src/themes/snacks.ts` | Names, colours, words and artwork for this cast |
+| `src/fonts/` | The Gochi Hand lettering (open licence, included), built into the page so it works offline |
 | `src/theme.ts` | What a cast has to provide |
 | `src/main.ts` | Screens, input and the game loop |
 | `test/solutions.ts` | A three-star solution for every level |

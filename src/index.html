@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Runaway Snacks prototype</title>
-<meta name="claude:search" content="Runaway Snacks, a playable prototype of a line-drawing puzzle game. Draw a line of icing to protect a dumpling, a sushi roll and a strawberry from angry cocktail forks and a hungry gull, then draw again during the attack. Eight short levels with three stars each. Cartoon kitchen look in teal, wood and pink. A draw-to-save physics game.">
+<meta name="claude:search" content="Runaway Snacks, a playable prototype of a line-drawing puzzle game. Draw a line of icing to protect a dumpling, a sushi roll and a strawberry from angry cocktail forks and a hungry gull, then draw again during the attack. Eight short levels with three stars each. Hand-drawn cartoon look with black pen outlines on a white page. Works on phones by touch. A draw-to-save physics game.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>/*CSS*/</style>
 </head>
@@ -15,7 +15,7 @@
   <section class="tray">
     <div id="levels" role="group" aria-label="Levels"></div>
     <div class="row">
-      <label class="switch"><input type="checkbox" id="oneline"><span>One-line version, for comparing</span></label>
+      <label class="switch"><input type="checkbox" id="oneline"><span>One-line version</span></label>
       <button class="quiet" id="notes-open">Playtest notes</button>
     </div>
   </section>
@@ -24,17 +24,20 @@
 <div id="hud" hidden>
   <button class="round" id="back" aria-label="Back to levels"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
   <div class="mid">
+    <svg class="bag" viewBox="0 0 32 32" aria-hidden="true"><path class="pink" d="M10 9L23 22l-9 7C5 27 2 18 4 13z"/><path class="tip" d="M23 22L10 9l5-3 10 10z" transform="translate(1 -1)"/><path class="tip" d="M20 8l4 4 5-9z"/></svg>
     <div class="bar" role="meter" aria-label="Ink left" aria-valuemin="0" aria-valuemax="100" id="bar"><i id="ink"></i><span id="marks"></span></div>
-    <p><b id="name"></b> <span id="clock"></span></p>
+    <p id="name"></p>
   </div>
+  <div class="timer" role="timer"><svg viewBox="0 0 44 48" aria-hidden="true"><path class="tip" d="M17 7V3h10v4z"/><path class="egg" d="M22 6c10 0 18 12 18 23 0 10-8 17-18 17S4 39 4 29C4 18 12 6 22 6z"/></svg><span id="clock"></span></div>
   <button class="round" id="sound" aria-label="Sound" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6l-5 4z"/><path class="on" d="M16.5 9a4 4 0 010 6M19 6.5a8 8 0 010 11"/></svg></button>
   <button class="round" id="again" aria-label="Start this level again"><svg viewBox="0 0 24 24"><path d="M19 12a7 7 0 11-2-5M18 3v5h-5"/></svg></button>
 </div>
 <p id="hint" hidden></p>
 
 <div id="result" class="veil" hidden>
-  <section class="card" role="dialog" aria-labelledby="verdict">
+  <section class="end" role="dialog" aria-labelledby="verdict">
     <h2 id="verdict"></h2>
+    <canvas id="reaction" width="560" height="330" aria-hidden="true"></canvas>
     <p id="why"></p>
     <ul id="stars"></ul>
     <div class="actions"><button id="next"></button><button class="second" id="retry">Try again</button></div>

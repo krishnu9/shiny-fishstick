@@ -1,5 +1,6 @@
 import { LINE_WIDTH, WORLD, toWorld, type Hero, type Sim } from './sim.ts';
 import type { Ctx, Mood, Theme } from './theme.ts';
+import type { Level } from './types.ts';
 
 export interface View { scale: number; x: number; y: number }
 
@@ -18,26 +19,33 @@ export function moodOf(sim: Sim, hero: Hero): Mood {
   return near ? 'scared' : 'idle';
 }
 
-/** Draws everything in front of the backdrop. */
+const placer = (c: Ctx) => (x: number, y: number, a: number, draw: () => void) => {
+  c.save();
+  c.translate(x, y);
+  c.rotate(a);
+  draw();
+  c.restore();
+};
+
+/** Draws the parts of a level that never move. The game paints them once per level, not every frame. */
+export function scenery(c: Ctx, level: Level, theme: Theme, view: View): void {
+  c.setTransform(view.scale, 0, 0, view.scale, view.x, view.y);
+  const at = placer(c);
+  for (const b of level.blocks) at(b.x, b.y, b.a ?? 0, () => theme.block(c, b));
+  for (const wave of level.waves) at(wave.x, wave.y, 0, () => theme.spawner(c, wave));
+}
+
+/** Draws everything that moves, in front of the scenery. */
 export function render(c: Ctx, sim: Sim, theme: Theme, view: View, t: number): void {
   c.setTransform(view.scale, 0, 0, view.scale, view.x, view.y);
-  const at = (x: number, y: number, a: number, draw: () => void) => {
-    c.save();
-    c.translate(x, y);
-    c.rotate(a);
-    draw();
-    c.restore();
-  };
-
+  const at = placer(c);
   const { level } = sim;
   for (const z of level.hazards) at(z.x, z.y, 0, () => theme.hazard(c, z, t));
-  for (const b of level.blocks) at(b.x, b.y, b.a ?? 0, () => theme.block(c, b));
-  for (const wave of level.waves) at(wave.x, wave.y, 0, () => theme.spawner(c, wave, t));
 
   if (level.guide && sim.phase === 'ready' && !sim.stroke) {
     c.save();
     c.globalAlpha = 0.75 + Math.sin(t * 4) * 0.2;
-    c.strokeStyle = theme.css['--panel'];
+    c.strokeStyle = theme.css['--ink'];
     c.lineWidth = 3;
     c.lineCap = 'round';
     c.setLineDash([1, 9]);

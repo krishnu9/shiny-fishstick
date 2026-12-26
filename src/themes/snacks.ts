@@ -1,204 +1,236 @@
 import type { Ctx, HeroPose, Mood, Theme } from '../theme.ts';
 import type { Pt } from '../types.ts';
+import gochi from '../fonts/gochi-hand-latin-400-normal.woff2';
 
+/*
+ * House style: one black pen line around everything, flat colour, at most one flat shadow, and a white
+ * page. Shapes are plotted by hand and slightly uneven on purpose. No gradients, gloss, glows or blush.
+ */
+const INK = '#241c1a';
+const PEN = 2.4;
 const TAU = Math.PI * 2;
 
-function shape(c: Ctx, fill: string, draw: () => void) {
+function fill(c: Ctx, color: string, draw: () => void) {
   c.beginPath();
   draw();
-  c.fillStyle = fill;
+  c.fillStyle = color;
   c.fill();
 }
-const oval = (c: Ctx, fill: string, x: number, y: number, rx: number, ry = rx, a = 0) =>
-  shape(c, fill, () => c.ellipse(x, y, rx, ry, a, 0, TAU));
 
-function stroke(c: Ctx, color: string, width: number, draw: () => void) {
+function pen(c: Ctx, draw: () => void, width = PEN, color = INK) {
   c.beginPath();
   draw();
   c.strokeStyle = color;
   c.lineWidth = width;
-  c.lineCap = 'round';
-  c.lineJoin = 'round';
+  c.lineCap = c.lineJoin = 'round';
   c.stroke();
 }
 
-/** Two wide-set bean eyes, a small mouth and pink cheeks, shared by every snack. */
-function face(c: Ctx, x: number, y: number, gap: number, ink: string, cheek: string, { mood, t, look }: HeroPose) {
-  const blink = mood === 'idle' && t % 3.4 < 0.12;
-  for (const side of [-1, 1]) {
-    const ex = x + side * gap + look.x * 1.6, ey = y + look.y * 1.4;
-    if (mood === 'safe') stroke(c, ink, 2.4, () => c.arc(ex, ey + 1.5, 3.4, Math.PI * 1.1, Math.PI * 1.9));
-    else if (mood === 'hit') {
-      stroke(c, ink, 2.4, () => { c.moveTo(ex - side * 3.4, ey - 2.6); c.lineTo(ex + side * 1.8, ey); c.lineTo(ex - side * 3.4, ey + 2.6); });
-    } else if (blink) stroke(c, ink, 2.2, () => { c.moveTo(ex - 3, ey); c.lineTo(ex + 3, ey); });
-    else {
-      const big = mood === 'scared' ? 1.3 : 1;
-      oval(c, ink, ex, ey, 2.9 * big, 4 * big);
-      oval(c, '#fff', ex + 0.9, ey - 1.6 * big, 1.15 * big);
-      if (mood === 'scared') stroke(c, ink, 1.8, () => { c.moveTo(ex - 3.6, ey - 8 - side * 1.4); c.lineTo(ex + 3.6, ey - 8 + side * 1.4); });
+/** A filled shape with a pen outline. `inside` is drawn between the two and cannot spill out. */
+function solid(c: Ctx, color: string, draw: () => void, inside?: () => void, width = PEN) {
+  fill(c, color, draw);
+  if (inside) {
+    c.save();
+    c.beginPath();
+    draw();
+    c.clip();
+    inside();
+    c.restore();
+  }
+  pen(c, draw, width);
+}
+
+const dot = (c: Ctx, x: number, y: number, r: number, color = INK, ry = r) =>
+  fill(c, color, () => c.ellipse(x, y, r, ry, 0, 0, TAU));
+
+/** Runs a smooth line through points given as x, y, x, y. */
+function through(c: Ctx, n: number[], closed = false) {
+  const at = (i: number) => {
+    const k = closed ? (i + n.length / 2) % (n.length / 2) : Math.max(0, Math.min(n.length / 2 - 1, i));
+    return [n[k * 2], n[k * 2 + 1]];
+  };
+  const count = n.length / 2;
+  c.moveTo(n[0], n[1]);
+  for (let i = 0; i < (closed ? count : count - 1); i++) {
+    const [x0, y0] = at(i - 1), [x1, y1] = at(i), [x2, y2] = at(i + 1), [x3, y3] = at(i + 2);
+    c.bezierCurveTo(x1 + (x2 - x0) / 6, y1 + (y2 - y0) / 6, x2 - (x3 - x1) / 6, y2 - (y3 - y1) / 6, x2, y2);
+  }
+  if (closed) c.closePath();
+}
+
+const seg = (c: Ctx, x0: number, y0: number, x1: number, y1: number) => { c.moveTo(x0, y0); c.lineTo(x1, y1); };
+
+type Eyes = 'dozy' | 'flat' | 'dots';
+
+/** Each snack has its own resting face, so they do not look like one face stuck on three bodies. */
+function face(c: Ctx, x: number, y: number, gap: number, rest: Eyes, { mood, t, look }: HeroPose) {
+  const L = x - gap, R = x + gap;
+  if (mood === 'scared') {
+    // One eye pops more than the other.
+    const j = Math.sin(t * 31) * 0.5;
+    for (const [ex, r] of [[L, 5.6], [R, 4.7]]) {
+      solid(c, '#fff', () => c.arc(ex, y - 1, r, 0, TAU), undefined, 1.8);
+      dot(c, ex + look.x * 2.2 + j, y - 1 + look.y * 2.2, 1.35);
     }
-    oval(c, cheek, x + side * (gap + 5.6), y + 5.6, 3, 1.9);
+    pen(c, () => through(c, [x - 5.5, y + 9 + j, x - 2.5, y + 7, x, y + 9.4, x + 2.6, y + 7, x + 5.5, y + 9 - j]), 2);
+    return;
   }
-  const my = y + 6;
-  if (mood === 'scared') oval(c, ink, x + look.x, my + 1.5, 2.9, 3.5 + Math.sin(t * 22) * 0.7);
-  else if (mood === 'hit') stroke(c, ink, 2, () => { c.moveTo(x - 4, my + 2.5); c.quadraticCurveTo(x - 1.6, my - 1.6, x, my + 1.4); c.quadraticCurveTo(x + 1.8, my + 4, x + 4, my + 0.6); });
-  else if (mood === 'safe') shape(c, ink, () => { c.moveTo(x - 4.4, my - 0.6); c.quadraticCurveTo(x, my + 8, x + 4.4, my - 0.6); c.closePath(); });
-  else stroke(c, ink, 2, () => c.arc(x, my - 1.4, 2.8, 0.25, Math.PI - 0.25));
+  if (mood === 'hit') {
+    pen(c, () => {
+      c.moveTo(L - 3.6, y - 4); c.lineTo(L + 2.6, y - 1); c.lineTo(L - 3.2, y + 2);
+      c.moveTo(R + 3.6, y - 4.4); c.lineTo(R - 2.6, y - 1); c.lineTo(R + 3.4, y + 2);
+    }, 2.1);
+    pen(c, () => through(c, [x - 4.6, y + 9.6, x - 1, y + 6.8, x + 4.4, y + 8.8]), 2.1);
+    solid(c, '#8fd4f2', () => { c.moveTo(L - 4, y + 4); c.quadraticCurveTo(L - 8, y + 11, L - 4, y + 11.5); c.quadraticCurveTo(L - 0.8, y + 11, L - 4, y + 4); }, undefined, 1.5);
+    return;
+  }
+  if (mood === 'safe') {
+    pen(c, () => { through(c, [L - 4, y + 0.6, L, y - 2.8, L + 3.8, y + 0.4]); through(c, [R - 3.8, y + 0.2, R, y - 3, R + 4, y + 0.6]); }, 2.2);
+    solid(c, '#c8352f', () => { c.moveTo(x - 6, y + 4.6); c.quadraticCurveTo(x, y + 5.8, x + 6.4, y + 3.8); c.quadraticCurveTo(x + 4, y + 12.6, x - 0.6, y + 12); c.quadraticCurveTo(x - 5, y + 11, x - 6, y + 4.6); }, undefined, 1.9);
+    return;
+  }
+  const blink = t % 4.1 < 0.13;
+  if (rest === 'dozy') {
+    // Half-closed lids: Pleat has seen it all.
+    for (const ex of [L, R]) {
+      if (!blink) fill(c, INK, () => c.arc(ex + look.x, y - 0.6, 2.7, 0, Math.PI));
+      pen(c, () => seg(c, ex - 4.6, y - 1, ex + 4.4, y - 0.6), 2);
+    }
+    pen(c, () => through(c, [x - 3.4, y + 7.2, x + 0.4, y + 7.8, x + 3.8, y + 6.4]), 2);
+  } else if (rest === 'flat') {
+    for (const ex of [L, R]) if (blink) pen(c, () => seg(c, ex - 2.4, y, ex + 2.4, y), 2); else dot(c, ex + look.x, y, 2.3, INK, 2.9);
+    pen(c, () => { seg(c, L - 4, y - 5.4, L + 3.4, y - 4.8); seg(c, R - 3.2, y - 5.4, R + 4.2, y - 6.6); }, 2);
+    pen(c, () => seg(c, x - 4, y + 6.6, x + 4.2, y + 6.4), 2);
+  } else {
+    for (const ex of [L, R]) if (blink) pen(c, () => seg(c, ex - 2, y, ex + 2, y), 1.9); else dot(c, ex + look.x, y + look.y, 2.1);
+    pen(c, () => c.arc(x + 1, y + 3.4, 3.4, 0.15, Math.PI * 0.86), 2);
+  }
 }
 
-/** Noodle legs in little trainers: these snacks are on the run. */
-function legs(c: Ctx, y: number, gap: number, shoe: string, mood: Mood, t: number) {
-  const run = mood === 'scared' ? Math.sin(t * 26) * 2.6 : 0;
-  for (const side of [-1, 1]) {
-    const x = side * gap, lift = Math.max(0, run * side);
-    stroke(c, '#f7dfb0', 3.2, () => { c.moveTo(x, y - 7); c.lineTo(x + side, y - lift - 2); });
-    shape(c, shoe, () => c.roundRect(x - 5 + side * 2, y - 4.6 - lift, 10.5, 5.6, [3.4, 3.4, 1.4, 1.4]));
-    shape(c, '#fff', () => c.rect(x - 5 + side * 2, y - 0.6 - lift, 10.5, 1.7));
-  }
+/** Stick arms and legs in a single pen stroke. */
+function limbs(c: Ctx, hip: number, foot: number, stance: number, shoulder: number, reach: number, mood: Mood, t: number) {
+  const run = mood === 'scared' ? Math.sin(t * 27) : 0;
+  pen(c, () => {
+    for (const s of [-1, 1]) {
+      const lift = Math.max(0, run * s) * 3.4, x = s * stance;
+      c.moveTo(x, hip); c.lineTo(x + s * 0.6, foot - lift); c.lineTo(x + s * 5, foot - lift + 0.3);
+      const sx = s * reach;
+      if (mood === 'scared') through(c, [sx, shoulder, sx + s * 6, shoulder - 5, sx + s * (5 + run), shoulder - 14]);
+      else if (mood === 'safe') through(c, [sx, shoulder, sx + s * 7, shoulder - 4, sx + s * 8, shoulder - 12]);
+      else through(c, [sx, shoulder, sx + s * 4.4, shoulder + 4, sx + s * 3, shoulder + 9]);
+    }
+  });
 }
 
-function arms(c: Ctx, y: number, reach: number, color: string, mood: Mood, t: number) {
-  for (const side of [-1, 1]) {
-    const up = mood === 'scared' ? -11 + Math.sin(t * 24 + side) * 3 : mood === 'safe' ? -10 : 5;
-    stroke(c, color, 3.4, () => { c.moveTo(side * (reach - 3), y); c.quadraticCurveTo(side * (reach + 5), y + 2, side * (reach + 5), y + up); });
-  }
-}
-
-/** Pleat, a dumpling. */
+const DUMPLING = [-26, 10, -27.5, 1, -23, -6.5, -18.6, -12.6, -12, -11.4, -9.6, -17.6, -3, -15.4, 1.4, -20, 6.6, -15.6, 13, -16.4, 15.6, -10, 22, -8.6, 24, -2, 27.4, 4, 25.4, 11.6, 15, 14.6, 0, 15.4, -16, 14.8];
 function dumpling(c: Ctx, p: HeroPose) {
-  legs(c, 21, 9, '#e8502f', p.mood, p.t);
-  arms(c, 4, 25, '#eac98f', p.mood, p.t);
-  const body = () => {
-    c.moveTo(-26, 9);
-    c.bezierCurveTo(-29, -6, -17, -18, 0, -18);
-    c.bezierCurveTo(17, -18, 29, -6, 26, 9);
-    c.bezierCurveTo(24, 18, -24, 18, -26, 9);
-  };
-  shape(c, '#fbe9c6', body);
-  c.save();
-  c.beginPath(); body(); c.clip();
-  oval(c, '#eac98f', 0, 21, 30, 9);
-  oval(c, '#fff8e6', -9, -10, 11, 5, -0.4);
-  c.restore();
-  // The pleated seam along the top.
-  for (let i = -3; i <= 3; i++) {
-    const x = i * 7.2, y = -17.4 + i * i * 1.25;
-    oval(c, i % 2 ? '#f3d9a6' : '#fff1d3', x, y, 5.4, 4.6, i * 0.24);
-    stroke(c, '#d9b273', 1.4, () => { c.moveTo(x * 0.97, y + 1); c.lineTo(x * 0.86, y + 6.4); });
-  }
-  face(c, 0, 0, 8.5, '#4a2520', '#f5a98a', p);
+  limbs(c, 14, 21, 9, 5, 25.5, p.mood, p.t);
+  solid(c, '#fbeccb', () => through(c, DUMPLING, true), () => {
+    fill(c, '#ecd2a0', () => { c.moveTo(-30, 9); c.quadraticCurveTo(4, 14, 22, -9); c.lineTo(34, 20); c.lineTo(-30, 20); });
+  });
+  pen(c, () => {
+    through(c, [-12, -11, -11, -7, -12.4, -4]);
+    through(c, [-3, -15, -1.6, -11, -2.4, -8.4]);
+    through(c, [6.6, -15.4, 6, -11.6, 7.4, -8.6]);
+    through(c, [15.6, -9.8, 14, -7, 15, -4.4]);
+  }, 1.7);
+  face(c, -1, 1.6, 9, 'dozy', p);
 }
 
-/** Nori, a sushi roll lying on its side. */
 function sushi(c: Ctx, p: HeroPose) {
-  legs(c, 20, 17, '#f5b52e', p.mood, p.t);
-  arms(c, 5, 32, '#3b8a69', p.mood, p.t);
-  shape(c, '#2f7a5c', () => c.roundRect(-33, -17, 66, 32, 13));
-  shape(c, '#4a9c78', () => c.roundRect(-30, -15, 60, 9, 6));
-  shape(c, '#fffaf0', () => c.roundRect(-22, -17.5, 44, 33, 9));
-  for (const [x, y] of [[-17, -12], [-8, -15], [2, -13.6], [12, -15], [18, -9], [-18, 10], [17, 9], [-6, 12.6], [7, 12.4]]) {
-    oval(c, '#ece0cb', x, y, 3, 1.7, x);
-  }
-  // Salmon and cucumber on top, worn like a hairdo.
-  shape(c, '#ff8a5c', () => c.roundRect(-13, -23, 17, 9, 4));
-  stroke(c, '#ffc3a1', 1.7, () => { c.moveTo(-9, -21.4); c.lineTo(-7, -16); c.moveTo(-3, -21.4); c.lineTo(-1, -16); });
-  shape(c, '#7cc35a', () => c.roundRect(4, -21.4, 11, 7.4, 3.4));
-  face(c, 0, -1, 9.5, '#2b2a33', '#ffb49a', p);
+  limbs(c, 14, 20, 17, 5, 31.5, p.mood, p.t);
+  // Rice first, spilling over the seaweed.
+  solid(c, '#fffdf6', () => through(c, [-30, -5, -31.6, -11, -26, -14.6, -21, -13.6, -17, -17.6, -10, -16, -4, -19, 3, -16.6, 9, -18.8, 15, -15.8, 21, -16.6, 25, -12.6, 31, -11.6, 31, -5, 0, -2], true));
+  solid(c, '#f58a5b', () => through(c, [-15, -14, -14.4, -20.6, -4, -22.4, 4.6, -20, 4, -13.4, -5, -12.6], true), () => {
+    pen(c, () => { seg(c, -11, -22, -7, -13); seg(c, -4, -23, 0, -13); }, 2, '#ffd2b5');
+  }, 2);
+  solid(c, '#8fcb5c', () => through(c, [6, -13.6, 6.4, -19.8, 13, -20.6, 17, -18, 16.4, -13], true), undefined, 2);
+  pen(c, () => { seg(c, -24, -10.4, -21.4, -9.4); seg(c, 21, -11.4, 23.6, -10.4); seg(c, -9, -8.6, -6.4, -9.4); seg(c, 10, -8.4, 12.6, -9); }, 1.4, '#c9bfa9');
+  solid(c, '#5d8a63', () => through(c, [-31.6, -5.6, -16, -6.6, 0, -5.8, 16, -6.8, 31.8, -5.4, 32.4, 4, 30.6, 14.4, 14, 15, -2, 14.4, -18, 15.2, -31, 14, -32.6, 4], true), () => {
+    fill(c, '#4a7251', () => { c.moveTo(20, -8); c.lineTo(36, -8); c.lineTo(36, 18); c.lineTo(-34, 18); c.lineTo(-34, 11); c.quadraticCurveTo(12, 14, 20, -8); });
+  });
+  face(c, 0, 2.4, 10, 'flat', p);
 }
 
-/** Pip, a strawberry. Round, so Pip rolls. */
 function strawberry(c: Ctx, p: HeroPose) {
-  const body = () => {
-    c.moveTo(0, 20);
-    c.bezierCurveTo(-13, 17, -22, 3, -19, -8);
-    c.bezierCurveTo(-16, -18, -5, -17, 0, -14);
-    c.bezierCurveTo(5, -17, 16, -18, 19, -8);
-    c.bezierCurveTo(22, 3, 13, 17, 0, 20);
-  };
-  shape(c, '#ef3f56', body);
-  c.save();
-  c.beginPath(); body(); c.clip();
-  oval(c, '#cf2745', 9, 15, 22, 10, -0.5);
-  oval(c, '#ff7383', -10, -7, 6, 4, -0.7);
-  c.restore();
-  for (const [x, y] of [[-14, 1], [14, 1], [-9, 11], [9, 11], [0, 15], [0, -8.5], [-12, -8], [12, -8]]) oval(c, '#ffd98a', x, y, 1, 1.8);
-  for (let i = -2; i <= 2; i++) {
-    shape(c, i % 2 ? '#3f9a4b' : '#5cbf5a', () => {
-      const a = -Math.PI / 2 + i * 0.62, r = 13;
-      c.moveTo(0, -11);
-      c.quadraticCurveTo(Math.cos(a - 0.4) * r * 0.8, -12 + Math.sin(a - 0.4) * r * 0.6, Math.cos(a) * r, -11 + Math.sin(a) * r * 0.62 + Math.abs(i) * 2);
-      c.quadraticCurveTo(Math.cos(a + 0.4) * r * 0.8, -12 + Math.sin(a + 0.4) * r * 0.6, 0, -11);
-    });
-  }
-  face(c, 0, 0, 7.4, '#4c0f1d', '#ff97a0', p);
+  solid(c, '#ee5a50', () => through(c, [0, 19.6, -9, 15, -16.6, 6, -19.6, -4, -16.4, -12, -8, -14.6, 0, -12.6, 9, -15, 17.4, -11.4, 19.4, -3, 15.8, 7, 8.4, 15.4], true), () => {
+    fill(c, '#cf3f3d', () => { c.moveTo(18, -16); c.quadraticCurveTo(12, 10, -10, 14); c.lineTo(0, 24); c.lineTo(24, 10); });
+    pen(c, () => { for (const [x, y] of [[-13, 0], [-7, 11.4], [3, 14.6], [11.4, 7.6], [14.4, -4], [-11.6, -8]]) seg(c, x, y, x + 0.3, y + 1.9); }, 1.7, '#ffe3a1');
+  });
+  solid(c, '#77b94e', () => {
+    c.moveTo(-13, -10.6); c.quadraticCurveTo(-9, -17, -2, -15.6); c.lineTo(-3, -21); c.lineTo(1.6, -21.6); c.lineTo(2.4, -15.6);
+    c.quadraticCurveTo(10, -17.4, 14, -11); c.lineTo(7, -11.4); c.lineTo(4.4, -6.8); c.lineTo(0, -11); c.lineTo(-5, -7); c.lineTo(-7, -11.2); c.closePath();
+  }, undefined, 2);
+  face(c, 0, -0.6, 7.4, 'dots', p);
 }
 
-/** Forklings: cocktail forks with a short temper. They fly tines first. */
 function forkling(c: Ctx, t: number, heading: number) {
   c.save();
-  c.rotate(heading + Math.PI / 2 + Math.sin(t * 18) * 0.12);
-  stroke(c, '#f2647b', 5.6, () => { c.moveTo(0, 7); c.lineTo(0, 21); });
-  oval(c, '#ff8b9b', 0, 21, 3.7);
-  shape(c, '#cfdbe4', () => {
-    c.moveTo(-8, -4); c.lineTo(-8, -15); c.lineTo(-5, -15); c.lineTo(-4.4, -6);
-    c.lineTo(-1.6, -6); c.lineTo(-1.5, -16.5); c.lineTo(1.5, -16.5); c.lineTo(1.6, -6);
-    c.lineTo(4.4, -6); c.lineTo(5, -15); c.lineTo(8, -15); c.lineTo(8, -4);
-    c.bezierCurveTo(8, 6, 4, 9, 0, 9); c.bezierCurveTo(-4, 9, -8, 6, -8, -4);
-  });
-  for (const s of [-1, 1]) {
-    oval(c, '#23303c', s * 3.3, 1, 1.7, 2);
-    stroke(c, '#23303c', 1.7, () => { c.moveTo(s * 1.2, -1.6); c.lineTo(s * 6, -3.6); });
-  }
+  c.rotate(heading + Math.PI / 2 + Math.sin(t * 19) * 0.16);
+  solid(c, '#f6c944', () => { c.moveTo(-2.4, 7); c.lineTo(-3, 20); c.quadraticCurveTo(0, 24, 3.2, 20); c.lineTo(2.4, 7); }, undefined, 1.8);
+  solid(c, '#dfe5e8', () => {
+    c.moveTo(-8, -15.4); c.lineTo(-4.4, -15.8); c.lineTo(-4, -8); c.lineTo(-1.9, -8); c.lineTo(-1.8, -17); c.lineTo(1.9, -16.8); c.lineTo(2, -8);
+    c.lineTo(4, -8); c.lineTo(4.6, -15.4); c.lineTo(8.2, -15); c.quadraticCurveTo(9.6, 2, 5.4, 7); c.quadraticCurveTo(0, 10, -5.2, 7.2); c.quadraticCurveTo(-9.4, 2, -8, -15.4);
+  }, undefined, 1.9);
+  dot(c, -3, 1.8, 1.4);
+  dot(c, 3.2, 1.8, 1.4);
+  pen(c, () => { seg(c, -5.8, -3, -1.4, -0.8); seg(c, 6, -3.2, 1.6, -0.8); }, 1.8);
   c.restore();
 }
 
-/** The Gull, in a bib, ready for lunch. */
 function gull(c: Ctx, t: number, heading: number) {
-  const dir = Math.cos(heading) < 0 ? -1 : 1, flap = Math.sin(t * 13);
+  const flap = Math.sin(t * 13);
   c.save();
-  c.scale(dir, 1);
-  const wing = (fill: string, x: number, k: number) => shape(c, fill, () => {
-    c.moveTo(x + 8, -3); c.quadraticCurveTo(x - 6, -14 - flap * 15 * k, x - 27, -9 - flap * 22 * k);
-    c.quadraticCurveTo(x - 15, 5 - flap * 4, x + 4, 7);
-  });
-  wing('#8fa3b3', 5, 0.9);
-  shape(c, '#e6ecef', () => { c.moveTo(-13, 0); c.lineTo(-29, -4); c.lineTo(-27, 7); c.closePath(); });
-  oval(c, '#fbfdfd', -1, 3, 19, 14, -0.12);
-  oval(c, '#fbfdfd', 12, -8, 12, 11.5);
-  shape(c, '#ffb02e', () => { c.moveTo(21, -12); c.quadraticCurveTo(36, -10, 35, -2); c.quadraticCurveTo(30, -5, 21, -3); });
-  shape(c, '#e8862a', () => { c.moveTo(21, -4); c.lineTo(31, -3); c.lineTo(21, 1); });
-  shape(c, '#e8502f', () => { c.moveTo(5, 1); c.quadraticCurveTo(14, 6, 21, 1); c.quadraticCurveTo(21, 15, 12, 17); c.quadraticCurveTo(4, 13, 5, 1); });
-  oval(c, '#fff', 12.6, 9, 2); 
-  oval(c, '#20262e', 15.4, -10.5, 2.2, 2.7);
-  stroke(c, '#20262e', 2.2, () => { c.moveTo(10.6, -15.4); c.lineTo(18.6, -13.4); });
-  wing('#b9c8d3', -3, 1);
+  c.scale(Math.cos(heading) < 0 ? -1 : 1, 1);
+  const wing = (color: string, x: number, k: number) => solid(c, color, () => {
+    c.moveTo(x + 7, -4);
+    c.quadraticCurveTo(x - 6, -13 - flap * 15 * k, x - 24, -13 - flap * 20 * k);
+    c.lineTo(x - 19, -7 - flap * 15 * k); c.lineTo(x - 21, -3 - flap * 12 * k); c.lineTo(x - 13, 0 - flap * 7); c.lineTo(x - 12, 4 - flap * 4);
+    c.quadraticCurveTo(x - 2, 8, x + 5, 6);
+  }, undefined, 2.2);
+  pen(c, () => { c.moveTo(-9, 14); c.lineTo(-15, 21); c.moveTo(-3, 16); c.lineTo(-9, 23); }, 2.2, '#e8952f');
+  wing('#b7c1c8', 6, 0.85);
+  solid(c, '#fff', () => through(c, [-27, 1, -18, -4, -6, -7, 3, -11, 6, -19, 14, -22, 22, -18.6, 23, -10, 19, -1, 13, 10, 1, 16, -11, 13, -20, 7], true));
+  solid(c, '#f6b62f', () => { c.moveTo(22, -16.6); c.quadraticCurveTo(35, -17, 38, -8.6); c.quadraticCurveTo(33, -9.6, 30, -9); c.lineTo(34, -3); c.quadraticCurveTo(26, -3, 21.4, -8); c.closePath(); }, () => pen(c, () => through(c, [21, -11, 27, -11, 32, -9]), 1.8), 2.1);
+  solid(c, '#fff', () => c.arc(15, -14.6, 4.7, 0, TAU), undefined, 1.8);
+  dot(c, 16.4, -14.2, 1.3);
+  pen(c, () => seg(c, 9.6, -21.6, 19, -18.4), 2.2);
+  solid(c, '#ee5a50', () => { c.moveTo(4, -4.6); c.quadraticCurveTo(12, 1.6, 20.6, -3); c.quadraticCurveTo(20, 11, 11.4, 13.6); c.quadraticCurveTo(4, 9.6, 4, -4.6); }, undefined, 2);
+  pen(c, () => { seg(c, 10, 3, 10.4, 8.4); seg(c, 13.8, 3, 13.4, 8.2); }, 1.7, '#fff');
+  wing('#d5dce0', -2, 1);
   c.restore();
 }
 
-/** The Pinch: a pair of chopsticks, planned for the second chapter and shown on the character sheet. */
+/** The Pinch: chopsticks for the second chapter. */
 export function chopsticks(c: Ctx, t: number) {
-  const open = 0.16 + Math.sin(t * 5) * 0.07;
+  const open = 0.15 + Math.sin(t * 5) * 0.06;
   for (const s of [-1, 1]) {
     c.save();
-    c.translate(s * 5, -34);
+    c.translate(s * 6, -34);
     c.rotate(-s * open);
-    shape(c, s < 0 ? '#b5452f' : '#c9553a', () => { c.moveTo(-4.4, 0); c.lineTo(4.4, 0); c.lineTo(2.2, 72); c.lineTo(-2.2, 72); });
-    shape(c, '#ffd073', () => c.rect(-4.2, 15, 8.2, 3));
-    shape(c, '#ffd073', () => c.rect(-4, 20.5, 7.8, 2));
-    oval(c, '#fff', 0, 7, 3.5, 3.9);
-    oval(c, '#2a1512', -s * 0.9, 7.8, 1.7, 2.1);
-    stroke(c, '#2a1512', 1.8, () => { c.moveTo(-4, 2.4 - s * 1.3); c.lineTo(4, 2.4 + s * 1.3); });
+    solid(c, '#c9543c', () => { c.moveTo(-4.8, 0.6); c.lineTo(4.4, -0.4); c.lineTo(2.2, 72); c.lineTo(-2, 72.4); c.closePath(); }, () => fill(c, '#f6c944', () => c.rect(-6, 17, 12, 5)), 2);
+    solid(c, '#fff', () => c.arc(0, 8, 3.8, 0, TAU), undefined, 1.6);
+    dot(c, -s, 8.6, 1.2);
+    pen(c, () => seg(c, -5, 2.6 - s * 1.6, 5, 2.6 + s * 1.6), 2);
     c.restore();
   }
 }
 
-function smooth(c: Ctx, pts: Pt[]) {
+/** Faint kitchen doodles for the wall. */
+const DOODLES: ((c: Ctx) => void)[] = [
+  c => { c.ellipse(0, -14, 9, 13, 0, 0, TAU); seg(c, 0, -1, 0, 28); },
+  c => { through(c, [-3, 2, -12, -14, 0, -28, 12, -14, 3, 2]); through(c, [0, 2, -5, -14, 0, -28, 5, -14, 0, 2]); seg(c, 0, 2, 0, 28); },
+  c => { c.rect(-20, -8, 40, 24); seg(c, -26, -2, -20, -2); seg(c, 20, -2, 26, -2); seg(c, -23, -13, 23, -13); seg(c, -4, -18, 4, -18); },
+  c => { through(c, [0, -18, -13, 2, -9, 16, 9, 16, 13, 2], true); },
+  c => { through(c, [-22, 2, -14, -14, 6, -16, 20, -4, 14, 12, -8, 14], true); c.moveTo(9, -1); c.arc(0, -1, 9, 0, TAU); },
+];
+
+function curve(c: Ctx, pts: Pt[]) {
   c.moveTo(pts[0].x, pts[0].y);
   for (let i = 1; i < pts.length - 1; i++) {
     c.quadraticCurveTo(pts[i].x, pts[i].y, (pts[i].x + pts[i + 1].x) / 2, (pts[i].y + pts[i + 1].y) / 2);
   }
-  const end = pts[pts.length - 1];
-  c.lineTo(end.x, end.y);
+  c.lineTo(pts[pts.length - 1].x, pts[pts.length - 1].y);
 }
 
 export const snacks: Theme = {
@@ -207,117 +239,116 @@ export const snacks: Theme = {
   heroNames: { steady: 'Pleat', long: 'Nori', roller: 'Pip' },
   attackerNames: { swarm: 'Forklings', diver: 'The Gull' },
   words: {
-    start: 'Lunch escaped. Draw icing to keep it that way.',
-    play: 'Play',
-    won: ['Not today, forks!', 'Still uneaten!', 'Off the menu!'],
-    lost: ['Poked!', 'Rude!', 'Nearly lunch!'],
+    start: 'Lunch got away. Keep it that way.',
+    won: ['Not today, forks', 'Still uneaten', 'Off the menu'],
+    lost: ['Poked', 'Rude', 'Nearly lunch'],
     drop: 'golden sprinkle',
   },
-  css: {
-    '--bg': '#0f5a5e', '--panel': '#fff6e3', '--text': '#3a1f1a', '--soft': '#7d5a4c',
-    '--accent': '#e8502f', '--onaccent': '#ffffff', '--line': '#ecd6ac', '--star': '#f5a81c',
-  },
-  fontUrl: 'https://fonts.googleapis.com/css2?family=Chango&family=Nunito:wght@600;800&display=swap',
+  css: { '--page': '#fffefa', '--table': '#f3cf98', '--ink': INK, '--main': '#ffd34f', '--other': '#ffffff', '--line': '#ff9fb4', '--cheap': '#ffd34f', '--star': '#ffc52e', '--off': '#e9e2d6' },
+  font: { family: 'Gochi Hand', url: gochi },
 
   backdrop(c, w, h, scale) {
-    c.fillStyle = '#0f5a5e';
+    c.fillStyle = '#fffefa';
     c.fillRect(0, 0, w, h);
-    const s = 58 * scale;
-    for (let y = 0, row = 0; y < h; y += s, row++) {
-      for (let x = row % 2 ? -s : 0; x < w; x += s * 2) {
-        c.fillStyle = '#11656a';
-        c.fillRect(x, y, s, s);
+    const gap = 128 * scale;
+    for (let row = 0; row * gap < h + gap; row++) {
+      for (let col = 0; col * gap < w + gap; col++) {
+        const k = row * 7 + col * 3;
+        c.save();
+        c.translate((col + (row % 2) * 0.5) * gap, (row + 0.3) * gap);
+        c.scale(scale, scale);
+        c.rotate(((k * 37) % 50) / 50 - 0.5);
+        pen(c, () => DOODLES[k % DOODLES.length](c), 3, '#f4ecdf');
+        c.restore();
       }
     }
-    const glow = c.createRadialGradient(w / 2, h * 0.3, 0, w / 2, h * 0.3, Math.max(w, h) * 0.75);
-    glow.addColorStop(0, 'rgba(255,214,140,.2)');
-    glow.addColorStop(0.55, 'rgba(255,214,140,0)');
-    glow.addColorStop(1, 'rgba(4,30,36,.45)');
-    c.fillStyle = glow;
-    c.fillRect(0, 0, w, h);
   },
 
   block(c, b) {
-    const l = -b.w / 2, y0 = -b.h / 2, small = Math.min(b.w, b.h) < 20;
-    const r = small ? 5 : 8;
-    shape(c, '#b8662f', () => c.roundRect(l, y0, b.w, b.h, r));
-    shape(c, '#e59a4c', () => c.roundRect(l, y0, b.w, b.h - (small ? 3 : 7), r));
-    if (small) return;
-    c.save();
-    c.beginPath(); c.roundRect(l, y0, b.w, b.h - 7, r); c.clip();
-    shape(c, '#f6bd74', () => c.rect(l, y0, b.w, 5));
-    for (let i = 0; i < Math.max(b.w, b.h) / 34; i++) {
-      const g = 15 + i * 21;
-      if (b.w >= b.h) stroke(c, '#d1843b', 1.6, () => { c.moveTo(l + ((i * 71) % b.w), y0 + 9 + (g % Math.max(8, b.h - 18))); c.lineTo(l + ((i * 71) % b.w) + 40, y0 + 9 + (g % Math.max(8, b.h - 18))); });
-      else stroke(c, '#d1843b', 1.6, () => { c.moveTo(l + 8 + (g % Math.max(8, b.w - 14)), y0 + ((i * 61) % b.h)); c.lineTo(l + 8 + (g % Math.max(8, b.w - 14)), y0 + ((i * 61) % b.h) + 34); });
+    const x = -b.w / 2, y = -b.h / 2, table = b.w > b.h && b.h >= 60;
+    const board = () => c.roundRect(x + PEN / 2, y + PEN / 2, b.w - PEN, b.h - PEN, table ? 3 : 4);
+    if (!table) {
+      solid(c, '#eebf7d', board, () => {
+        const long = Math.max(b.w, b.h), upright = b.h > b.w;
+        c.save();
+        if (upright) c.rotate(Math.PI / 2);
+        const half = Math.min(b.w, b.h) / 2;
+        fill(c, '#dda45d', () => (upright ? c.rect(-long / 2, half - 7 - half * 2 + 7, long, 6) : c.rect(-long / 2, half - 7, long, 8)));
+        if (long > 40) pen(c, () => { for (let i = -long / 2 + 16; i < long / 2 - 20; i += 47) through(c, [i, -2, i + 9, -3.4, i + 19, -1.6]); }, 1.5, '#c58a45');
+        c.restore();
+      });
+      return;
     }
-    c.restore();
+    solid(c, '#f3cf98', board, () => {
+      pen(c, () => { for (let i = 30; i < b.h; i += 23) seg(c, x, y + i, x + b.w, y + i); }, 1.6, '#deb274');
+      pen(c, () => { for (let i = 0; i * 71 < b.w; i++) seg(c, x + 34 + i * 71, y + 30 + (i % 2) * 23, x + 34 + i * 71, y + 53 + (i % 2) * 23); }, 1.6, '#deb274');
+    });
+    // A tablecloth with a scalloped hem.
+    const n = Math.max(2, Math.round(b.w / 23)), step = (b.w - PEN) / n;
+    solid(c, '#ee5a50', () => {
+      c.moveTo(x + PEN / 2, y + PEN / 2);
+      c.lineTo(x + b.w - PEN / 2, y + PEN / 2);
+      c.lineTo(x + b.w - PEN / 2, y + 12);
+      for (let i = n; i > 0; i--) c.quadraticCurveTo(x + PEN / 2 + step * (i - 0.5), y + 25, x + PEN / 2 + step * (i - 1), y + 12);
+      c.closePath();
+    }, () => { for (let i = 0; i < n; i++) dot(c, x + PEN / 2 + step * (i + 0.5), y + 10, 2.5, '#fff'); });
   },
 
   hazard(c, b, t) {
-    const l = -b.w / 2, y0 = -b.h / 2;
-    c.beginPath(); c.rect(l, y0 - 12, b.w, b.h + 12); c.clip();
-    const wave = (dy: number, amp: number, fill: string) => shape(c, fill, () => {
-      c.moveTo(l, b.h / 2); c.lineTo(l, y0 + dy);
-      for (let x = 0; x <= b.w + 8; x += 8) c.lineTo(l + x, y0 + dy + Math.sin(x * 0.07 + t * 2) * amp);
-      c.lineTo(b.w / 2, b.h / 2);
-    });
-    wave(0, 3, '#ffb347');
-    wave(6, 3, '#f0762b');
-    for (let i = 0; i < b.w / 45; i++) {
-      const x = l + 22 + i * 45, y = y0 + 22 + ((i * 17) % 20);
-      stroke(c, '#ff9d52', 2.4, () => c.arc(x, y, 5 + Math.sin(t * 2 + i) * 1.4, 0, TAU));
-      shape(c, '#63b557', () => c.roundRect(x + 14, y0 + 2 + Math.sin(t * 2 + i) * 2, 9, 4, 2));
+    const x = -b.w / 2, y = -b.h / 2;
+    const top = (dy: number) => { for (let i = 0; i <= b.w; i += 6) c.lineTo(x + i, y + dy + Math.sin(i * 0.09 + t * 2.2) * 2.6); };
+    fill(c, '#f79a3e', () => { c.moveTo(x, y + b.h + 200); top(0); c.lineTo(x + b.w, y + b.h + 200); });
+    fill(c, '#ffc06a', () => { c.moveTo(x, y); top(0); for (let i = b.w; i >= 0; i -= 6) c.lineTo(x + i, y + 8 + Math.sin(i * 0.09 + t * 2.2) * 2.6); });
+    for (let i = 0; i * 52 + 34 < b.w; i++) {
+      const px = x + 26 + i * 52, bob = Math.sin(t * 2.2 + i * 2) * 2;
+      solid(c, i % 2 ? '#8fcb5c' : '#fbeccb', () => c.ellipse(px, y + 1 + bob, 8, 5, 0.2, 0, TAU), undefined, 1.8);
+      pen(c, () => through(c, [px - 12, y + 30, px - 6, y + 26, px, y + 30, px + 6, y + 26]), 1.8, '#d97a22');
+      const s = (t * 0.5 + i * 0.37) % 1;
+      c.globalAlpha = Math.sin(s * Math.PI) * 0.5;
+      pen(c, () => through(c, [px - 14, y - 10 - s * 20, px - 10, y - 17 - s * 20, px - 14, y - 24 - s * 20, px - 10, y - 31 - s * 20]), 2);
+      c.globalAlpha = 1;
     }
+    pen(c, () => { c.moveTo(x, y); top(0); });
   },
 
   spawner(c, w) {
     if (w.kind === 'diver') return;
-    // An enamel mug of forks, hung from a hook.
-    stroke(c, '#0a4246', 3, () => { c.moveTo(0, -44); c.lineTo(0, -60); });
-    for (const [x, a] of [[-9, -0.32], [0, 0.05], [9, 0.34]]) {
-      c.save(); c.translate(x, -20); c.rotate(a);
-      stroke(c, '#f2647b', 4.6, () => { c.moveTo(0, 8); c.lineTo(0, -12); });
-      oval(c, '#ff8b9b', 0, -13, 3.2);
+    pen(c, () => { seg(c, 0, -46, 0, -60); c.moveTo(6, -40); c.arc(0, -40, 6, 0, TAU); }, 2);
+    for (const [x, a] of [[-10, -0.36], [1, 0.05], [11, 0.38]]) {
+      c.save(); c.translate(x, -14); c.rotate(a);
+      solid(c, '#f6c944', () => { c.moveTo(-2.4, 4); c.lineTo(-3, -13); c.quadraticCurveTo(0, -17, 3.2, -13); c.lineTo(2.4, 4); }, undefined, 1.9);
       c.restore();
     }
-    stroke(c, '#f4f1e6', 5, () => c.arc(21, 2, 9, -1.3, 1.3));
-    shape(c, '#fffdf4', () => c.roundRect(-20, -17, 40, 38, [3, 3, 11, 11]));
-    shape(c, '#e3dfcf', () => c.roundRect(8, -14, 12, 35, [0, 0, 11, 0]));
-    shape(c, '#2f6fb3', () => c.roundRect(-21.5, -19, 43, 5, 2.5));
-    for (const s of [-1, 1]) {
-      oval(c, '#23303c', s * 6 - 1, 2, 2.3, 2.8);
-      stroke(c, '#23303c', 2.2, () => { c.moveTo(s * 2.4 - 1, -2.4); c.lineTo(s * 9.6 - 1, -5.6); });
-    }
-    stroke(c, '#23303c', 2.2, () => c.arc(-1, 13, 4.4, Math.PI * 1.15, Math.PI * 1.85));
+    pen(c, () => through(c, [19, -7, 31, -8, 31, 9, 18, 10]), 6.4);
+    pen(c, () => through(c, [19, -7, 31, -8, 31, 9, 18, 10]), 2.2, '#fff');
+    solid(c, '#fff', () => { c.moveTo(-21, -15); c.lineTo(21, -16); c.quadraticCurveTo(21, 12, 15.6, 20.6); c.lineTo(-15, 21); c.quadraticCurveTo(-21, 12, -21, -15); }, () => {
+      fill(c, '#7cc4e8', () => c.rect(-24, -18, 48, 9));
+      fill(c, '#e6e0d5', () => { c.moveTo(22, -9); c.quadraticCurveTo(13, 12, 4, 22); c.lineTo(24, 22); });
+    });
+    dot(c, -7.4, 1.6, 2.4); dot(c, 6.4, 1.4, 2.4);
+    pen(c, () => { seg(c, -12, -5, -4, -1.8); seg(c, 11.4, -5.6, 3.4, -2); through(c, [-5, 13, -0.6, 9.4, 4.4, 12.6]); }, 2.2);
   },
 
   warning(c, w, t) {
-    const k = 1 + Math.sin(t * 16) * 0.1;
     c.save();
-    c.scale(k, k);
-    oval(c, '#ffcf3f', 0, 0, 21);
-    shape(c, '#7a1f12', () => c.roundRect(-3.2, -12, 6.4, 14.5, 3.2));
-    oval(c, '#7a1f12', 0, 8, 3.5);
+    c.rotate(Math.sin(t * 20) * 0.12);
+    solid(c, '#ffd34f', () => { c.moveTo(-1, -21); c.lineTo(20, 14); c.lineTo(-20, 15); c.closePath(); }, undefined, 2.8);
+    pen(c, () => seg(c, -0.4, -7, 0, 3.4), 4.4);
+    dot(c, 0.2, 9.6, 2.5);
     c.restore();
-    if (w.kind === 'diver') { c.save(); c.translate(0, 44); c.scale(0.7, 0.7); gull(c, t, 0); c.restore(); }
+    if (w.kind === 'diver') { c.save(); c.translate(0, 46); c.scale(0.8, 0.8); gull(c, t, 0); c.restore(); }
   },
 
   line(c, pts, width, wet) {
-    if (pts.length < 2) { if (pts[0]) oval(c, '#ffb7c6', pts[0].x, pts[0].y, width / 2); return; }
-    stroke(c, '#e2758f', width + 1.5, () => { c.translate(0, 1.5); smooth(c, pts); c.translate(0, -1.5); });
-    stroke(c, wet ? '#ffc9d5' : '#ffb7c6', width - 0.5, () => smooth(c, pts));
-    stroke(c, '#fff1f4', 2.6, () => { c.translate(-1, -2); smooth(c, pts); c.translate(1, 2); });
+    if (pts.length < 2) { if (pts[0]) dot(c, pts[0].x, pts[0].y, width / 2); return; }
+    pen(c, () => curve(c, pts), width + 0.6);
+    pen(c, () => curve(c, pts), width - 4.4, wet ? '#ffc1ce' : '#ff9fb4');
   },
 
   drop(c, _p, t) {
-    c.save();
     c.rotate(Math.sin(t * 3) * 0.5);
-    oval(c, 'rgba(255,221,110,.25)', 0, 0, 20 + Math.sin(t * 6) * 2);
-    shape(c, '#c98a0c', () => c.roundRect(-13, -5, 26, 12, 6));
-    shape(c, '#ffd23d', () => c.roundRect(-13, -7, 26, 12, 6));
-    shape(c, '#fff3b8', () => c.roundRect(-8, -5, 12, 3, 1.5));
-    c.restore();
+    solid(c, '#ffc52e', () => c.roundRect(-13, -6, 26, 12, 6));
+    pen(c, () => { for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU + 0.5, r = 18 + Math.sin(t * 8) * 1.5; seg(c, Math.cos(a) * r, Math.sin(a) * (r - 4), Math.cos(a) * (r + 5), Math.sin(a) * (r + 1)); } }, 2);
   },
 
   hero(c, kind, pose) {
@@ -325,11 +356,9 @@ export const snacks: Theme = {
     c.scale(1.15, 1.15);
     ({ steady: dumpling, long: sushi, roller: strawberry })[kind](c, pose);
     if (pose.mood === 'hit') {
-      // A sticking plaster: snacks get cross, never eaten.
-      c.save(); c.translate(12, -11); c.rotate(0.5);
-      shape(c, '#f7c79a', () => c.roundRect(-8, -3, 16, 6, 3));
-      shape(c, '#e2a270', () => c.rect(-2.6, -3, 5.2, 6));
-      c.restore();
+      c.translate(kind === 'long' ? 20 : 12, -8);
+      c.rotate(0.6);
+      solid(c, '#f8d3a8', () => c.roundRect(-8, -3.2, 16, 6.4, 3), () => pen(c, () => { seg(c, -2.6, -4, -2.6, 4); seg(c, 2.6, -4, 2.6, 4); }, 1.2), 1.7);
     }
     c.restore();
   },
