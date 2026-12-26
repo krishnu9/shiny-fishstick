@@ -3,15 +3,30 @@
 <head>
 <meta charset="utf-8">
 <title>Runaway Snacks prototype</title>
-<meta name="claude:search" content="Runaway Snacks, a playable prototype of a line-drawing puzzle game. Draw a line of icing to protect a dumpling, a sushi roll and a strawberry from angry cocktail forks and a hungry gull, then draw again during the attack. Eight short levels with three stars each. Hand-drawn cartoon look with black pen outlines on a white page. Works on phones by touch. A draw-to-save physics game.">
+<meta name="claude:search" content="Runaway Snacks, a playable prototype of a line-drawing puzzle game. Draw a line of icing to protect a dumpling, a sushi roll and a strawberry from angry cocktail forks and a hungry gull, then draw again during the attack. It has a title screen, a three-step tutorial and eight short levels with three stars each. Hand-drawn cartoon look with black pen outlines on a white page. Works on phones by touch. A draw-to-save physics game.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>/*CSS*/</style>
 </head>
 <body>
 <canvas id="view" aria-label="Game area. Draw with a finger or mouse."></canvas>
 
-<main id="menu">
+<main id="title-page" class="page">
   <div class="poster"><h1 id="title"></h1><p id="tagline"></p></div>
+  <nav class="tray start" aria-label="Main menu">
+    <button id="play"><svg viewBox="0 0 390 100" aria-hidden="true"><path class="rope edge" d="M-1500 50H20C80 42 110 58 170 51S240 47 274 50"/><path class="rope icing" d="M-1500 50H20C80 42 110 58 170 51S240 47 274 50"/><g class="bagart" transform="translate(267 50) scale(1.08)"><path class="tip" d="M0-9L22-15V15L0 9z"/><path class="pink" d="M22-17C48-36 74-34 82-22L76 0l6 22C74 34 48 36 22 17z"/><path d="M80-24l14-8M82 0h14M80 24l14 8M36-14c12-6 20-7 28-6"/></g></svg><span class="big">Play</span><span id="play-level"></span></button>
+    <div class="plates">
+      <button id="levels-open"><span class="plate"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="gold" d="M12 1.8l3.1 6.5 7.1 1-5.2 4.9 1.3 7.1L12 17.9l-6.3 3.4 1.3-7.1-5.2-4.9 7.1-1z"/></svg></span>Levels</button>
+      <button id="learn"><span class="plate"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="none" d="M2.500 6c4-4 7 3 11-1"/><path class="tip" d="M10 21l-3.400-5c-1.200-2 1-3.200 2.400-1.600V8.600c0-2.200 3-2.200 3 0v4.200c2 0 7 .6 7 3 0 2.200-.7 4-1.600 5.200z"/></svg></span>How to play</button>
+      <button id="title-sound" aria-pressed="true"><span class="plate"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="tip" d="M4 10v4h4l5 4V6l-5 4z"/><path class="on none" d="M16.500 9a4 4 0 010 6M19 6.500a8 8 0 010 11"/><path class="off none" d="M17 9.500l5 5M22 9.500l-5 5"/></svg></span>Sound</button>
+    </div>
+  </nav>
+</main>
+
+<main id="levels-page" class="page" hidden>
+  <div class="poster top">
+    <button class="round" id="levels-back" aria-label="Back to title"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <h2>Levels</h2><p id="total"></p>
+  </div>
   <section class="tray">
     <div id="levels" role="group" aria-label="Levels"></div>
     <div class="row">
@@ -28,9 +43,10 @@
     <div class="bar" role="meter" aria-label="Ink left" aria-valuemin="0" aria-valuemax="100" id="bar"><i id="ink"></i><span id="marks"></span></div>
     <p id="name"></p>
   </div>
-  <div class="timer" role="timer"><svg viewBox="0 0 44 48" aria-hidden="true"><path class="tip" d="M17 7V3h10v4z"/><path class="egg" d="M22 6c10 0 18 12 18 23 0 10-8 17-18 17S4 39 4 29C4 18 12 6 22 6z"/></svg><span id="clock"></span></div>
+  <div class="timer" id="timer" role="timer"><svg viewBox="0 0 44 48" aria-hidden="true"><path class="tip" d="M17 7V3h10v4z"/><path class="egg" d="M22 6c10 0 18 12 18 23 0 10-8 17-18 17S4 39 4 29C4 18 12 6 22 6z"/></svg><span id="clock"></span></div>
   <button class="round" id="sound" aria-label="Sound" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6l-5 4z"/><path class="on" d="M16.5 9a4 4 0 010 6M19 6.5a8 8 0 010 11"/></svg></button>
   <button class="round" id="again" aria-label="Start this level again"><svg viewBox="0 0 24 24"><path d="M19 12a7 7 0 11-2-5M18 3v5h-5"/></svg></button>
+  <button class="quiet" id="skip">Skip</button>
 </div>
 <p id="hint" hidden></p>
 
@@ -52,6 +68,7 @@
     <div class="actions"><button id="copy">Copy notes</button><button class="second" id="notes-close">Close</button></div>
   </section>
 </div>
+<div id="cloth" hidden></div>
 <script>/*JS*/</script>
 </body>
 </html>

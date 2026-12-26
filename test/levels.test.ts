@@ -1,6 +1,8 @@
 import { describe, expect, test } from 'vitest';
 import { LEVELS } from '../src/levels.ts';
 import { Sim, type SimOptions } from '../src/sim.ts';
+import { LESSONS, Lesson } from '../src/tutorial.ts';
+import type { Pt } from '../src/types.ts';
 import { ONE_LINE, THREE_STARS, points, type Solution } from './solutions.ts';
 
 function play(index: number, solution: Solution, options: SimOptions = {}): Sim {
@@ -74,4 +76,31 @@ test('the pen cannot pass through solid things', () => {
 test('the same lines always give the same result', () => {
   const end = () => play(7, THREE_STARS[7]).heroes.map(h => [h.body.position.x, h.body.position.y]);
   expect(end()).toEqual(end());
+});
+
+describe.each(LESSONS.map((spec, i) => ({ i, spec })))('lesson $i', ({ spec }) => {
+  const teach = (line: Pt[]) => {
+    const l = new Lesson(spec);
+    for (let i = 0; i < 2000 && !l.passed && !l.missed; i++) {
+      if (l.waiting) { l.sim.draw(line); l.drew(); }
+      l.step();
+    }
+    return l;
+  };
+
+  test('is passed by copying the dots', () => expect(teach(spec.guide).passed).toBe(true));
+
+  test('is passed by a rough copy', () => {
+    expect(teach(spec.guide.map((p, i) => ({ x: p.x + (i ? -4 : 5), y: p.y - (i ? 14 : 4) }))).passed).toBe(true);
+  });
+
+  test('asks for another go after a line in the wrong place', () => {
+    expect(teach(points('60,120 110,120')).missed).toBe(true);
+  });
+
+  test('waits as long as the player likes', () => {
+    const l = new Lesson(spec);
+    for (let i = 0; i < 4000; i++) l.step();
+    expect(l.waiting && !l.missed).toBe(true);
+  });
 });

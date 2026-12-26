@@ -15,9 +15,17 @@ export interface Theme {
   ink: string;
   heroNames: Record<HeroKind, string>;
   attackerNames: Record<AttackerKind, string>;
-  words: { start: string; won: string[]; lost: string[]; drop: string };
+  words: {
+    start: string; won: string[]; lost: string[]; drop: string;
+    /** Tutorial: what to do, and what to say once it is done, for each lesson in order. */
+    lessons: { say: string; done: string }[];
+    missed: string;
+    ready: string;
+  };
+  /** Colours of the bits thrown by a hit, a catch or a win. */
+  bits: string[];
   /** Page colours for the buttons and panels around the canvas. */
-  css: Record<'--page' | '--table' | '--ink' | '--main' | '--other' | '--line' | '--cheap' | '--star' | '--off', string>;
+  css: Record<'--page' | '--table' | '--cloth' | '--ink' | '--main' | '--other' | '--line' | '--cheap' | '--star' | '--off', string>;
   /** The lettering, shipped inside the game so it needs no network. */
   font: { family: string; url: string };
 
@@ -29,5 +37,9 @@ export interface Theme {
   line(c: Ctx, pts: Pt[], width: number, wet: boolean): void;
   drop(c: Ctx, p: Pt, t: number): void;
   hero(c: Ctx, kind: HeroKind, pose: HeroPose): void;
+  /** One small bit, about 10 units long, centred on 0,0. */
+  bit(c: Ctx, color: string): void;
+  /** The finger that shows where to draw. Its tip is at 0,0. */
+  finger(c: Ctx): void;
   attacker(c: Ctx, kind: AttackerKind, t: number, heading: number): void;
 }

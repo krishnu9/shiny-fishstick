@@ -7,7 +7,8 @@ h1,h2{font:inherit;text-wrap:balance}
 button{font:inherit;font-size:24px;line-height:1;color:var(--ink);background:var(--main);border:2.5px solid var(--ink);border-radius:30px;min-height:54px;padding:8px 24px;cursor:pointer;touch-action:manipulation}
 button.second,button.quiet{background:var(--other)}
 button:active{transform:scale(.95)}
-button:focus-visible,input:focus-visible{outline:3px solid #2f7fd1;outline-offset:2px}
+button:focus-visible,input:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.end button:focus-visible{outline-color:#fff}
 svg path{stroke:var(--ink);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .star{fill:var(--off);overflow:visible}
 .got .star,.star.got{fill:var(--star)}
@@ -15,17 +16,47 @@ svg path{stroke:var(--ink);stroke-width:2.4;stroke-linecap:round;stroke-linejoin
 /* Lettering drawn as white or coloured letters with a pen outline. */
 .poster h1,.end h2{color:#fff;-webkit-text-stroke:.17em var(--ink);paint-order:stroke fill;letter-spacing:.045em}
 
-#menu{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:space-between;pointer-events:none}
-.poster{padding:clamp(16px,5vh,48px) 16px 0;text-align:center}
-.poster h1{font-size:clamp(56px,18.5vw,92px);line-height:.92;color:var(--main)}
+.page{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:space-between;pointer-events:none}
+.page button,.tray{pointer-events:auto}
+.poster{padding:clamp(18px,5.5vh,56px) 16px 0;text-align:center}
+.poster h1{font-size:clamp(56px,20.5vw,104px);line-height:.92;color:var(--main)}
 .poster .word{display:inline-block;white-space:nowrap}
 .poster .word+.word{color:#fff}
-.poster i{display:inline-block;font-style:normal;transform:translateY(var(--lift)) rotate(var(--turn))}
-.poster p{margin-top:14px;font-size:23px}
-.tray{pointer-events:auto;background:var(--table);border-top:3px solid var(--ink);padding:20px 14px 14px}
+.poster i{display:inline-block;font-style:normal;transform:translateY(var(--lift)) rotate(var(--turn));animation:letter .42s cubic-bezier(.34,1.56,.64,1) backwards;animation-delay:calc(var(--n)*28ms)}
+.poster p{margin-top:12px;font-size:23px}
+.poster.top{display:grid;grid-template-columns:46px 1fr 46px;align-items:center;padding-top:12px;padding-inline:10px}
+.poster.top h2{font-size:52px;line-height:1.1;color:#fff;-webkit-text-stroke:.17em var(--ink);paint-order:stroke fill;letter-spacing:.045em}
+.poster.top p{grid-column:1/-1;margin-top:2px}
+/* The table itself is painted on the canvas behind these. */
+.tray{padding:44px 14px 14px}
+#levels-page .tray{animation:rise .3s cubic-bezier(.3,1.2,.5,1)}
+.start{padding:32px 0 clamp(14px,3.5vh,34px)}
+#play{position:relative;display:flex;align-items:center;justify-content:center;gap:14px;width:min(100%,460px);height:112px;margin:auto;padding:0 124px 6px 20px;background:none;border:0;border-radius:0}
+#play svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;animation:pipe .5s .15s cubic-bezier(.2,.8,.3,1) backwards}
+.rope{fill:none}
+.rope.edge{stroke-width:78}
+.rope.icing{stroke:var(--line);stroke-width:71}
+#play .big{position:relative;font-size:62px;color:#fff;-webkit-text-stroke:.15em var(--ink);paint-order:stroke fill;letter-spacing:.05em}
+#play-level{position:relative;font-size:24px;padding-top:12px;white-space:nowrap}
+#play-level:empty{display:none}
+.bagart path{transition:translate .12s}
+#play:hover .bagart path,#play:focus-visible .bagart path{translate:9px 0}
+#play:focus-visible{outline:0}
+#play:focus-visible .rope.edge{stroke-width:86}
+#play:active{transform:none}
+#play:active svg,#play:active span{translate:0 4px}
+#play:active .rope.icing{stroke:var(--cheap)}
+.plates{display:grid;grid-template-columns:repeat(3,1fr);max-width:400px;margin:10px auto 0}
+.plates button{display:grid;justify-items:center;gap:5px;padding:0;background:none;border:0;border-radius:16px;font-size:21px}
+.plates .plate{padding:0}
+.plates svg{width:32px;height:32px;overflow:visible}
+.none{fill:none}.gold{fill:var(--star)}
+[aria-pressed=false] .on,[aria-pressed=true] .off{opacity:0}
+button:hover .plate,button:focus-visible .plate{background:var(--main);box-shadow:inset 0 0 0 6px var(--main),inset 0 0 0 7.5px var(--ink)}
 #levels{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 6px;max-width:460px;margin:auto}
 #levels button{display:grid;justify-items:center;gap:5px;padding:0;background:none;border:0;border-radius:16px}
 .plate{display:grid;place-items:center;width:62px;height:62px;border:2.5px solid var(--ink);border-radius:50%;background:#fff;box-shadow:inset 0 0 0 6px #fff,inset 0 0 0 7.5px #b9aa94;font-size:30px;padding-bottom:3px}
+#levels .next .plate{background:var(--main);box-shadow:inset 0 0 0 6px var(--main),inset 0 0 0 7.5px var(--ink)}
 #levels button:disabled{opacity:.35;cursor:default}
 .pips{display:flex;gap:2px}
 .pips .star{width:18px;height:18px}
@@ -45,7 +76,7 @@ button.quiet{min-height:46px;padding:4px 16px;font-size:18px}
 .round[aria-pressed=false] .on{opacity:0}
 .mid{flex:1;min-width:0;display:grid;grid-template-columns:26px minmax(0,1fr);align-items:center;column-gap:5px;padding-top:5px}
 .bag{width:29px}
-.bag .pink{fill:var(--line)}.tip{fill:#fff}
+.pink{fill:var(--line)}.tip{fill:#fff}
 .mid p{grid-column:1/-1;text-align:center;font-size:18px;line-height:1.1;white-space:nowrap;margin:0 -30px;padding-top:7px}
 .bar{position:relative;height:18px;border:2.5px solid var(--ink);border-radius:10px;background:#fff}
 .bar i{position:absolute;inset:0 auto 0 0;border-radius:7px;background:var(--line);width:calc(100%*var(--left,1))}
@@ -57,6 +88,11 @@ button.quiet{min-height:46px;padding:4px 16px;font-size:18px}
 .timer svg{position:absolute;inset:0}
 .egg{fill:#fff}
 .timer span{position:relative}
+.closing{animation:wobble .5s ease-in-out infinite}
+.closing .egg{fill:var(--main)}
+#skip,.lesson #timer,.lesson #again{display:none}
+.lesson #skip{display:block}
+.lesson~#hint{font-size:29px;top:92px}
 #hint{position:fixed;left:0;right:0;top:84px;margin:auto;width:max-content;max-width:min(90vw,430px);text-align:center;font-size:23px;line-height:1.15;text-wrap:balance;pointer-events:none;text-shadow:0 0 3px var(--page),0 0 5px var(--page),0 0 7px var(--page),0 0 9px var(--page)}
 
 .veil{position:fixed;inset:0;display:grid;place-items:center;padding:16px;background:rgba(28,22,20,.8);overflow:auto;touch-action:pan-y}
@@ -81,8 +117,16 @@ table{width:100%;border-collapse:collapse;font-size:19px;margin-top:8px}
 th,td{font-weight:400;padding:7px 5px;text-align:center;border-bottom:2px solid var(--off)}
 th{border-color:var(--ink)}
 th:first-child,td:first-child{text-align:left}
+#cloth{position:fixed;inset:-24px 0;background:radial-gradient(circle,#fff 5px,transparent 5.5px) 0 0/46px 46px var(--cloth)}
+#cloth::before,#cloth::after{content:"";position:absolute;left:0;right:0;height:25px;background:radial-gradient(circle at 50% 0,var(--cloth) 20px,var(--ink) 20.5px 23px,transparent 23.5px) 0 0/46px 25px repeat-x}
+#cloth::after{top:100%}
+#cloth::before{bottom:100%;transform:scaleY(-1)}
+@keyframes letter{from{transform:translateY(-60px) rotate(-14deg);opacity:0}}
+@keyframes pipe{from{transform:translateX(-110%)}}
+@keyframes rise{from{transform:translateY(70px)}}
+@keyframes wobble{50%{transform:rotate(9deg) scale(1.1)}}
 @keyframes drop-in{from{transform:scale(.4) rotate(8deg);opacity:0}}
 @media (max-width:350px){#hud{gap:5px;padding-inline:6px}.plate{width:54px;height:54px}}
-@media (max-height:700px){#hint{top:76px;font-size:20px;line-height:1.05;max-width:96vw}.poster{padding-top:12px}.poster h1{font-size:min(15vw,56px)}.poster p{margin-top:6px;font-size:20px}.tray{padding-top:12px}.plate{width:52px;height:52px;font-size:26px}#levels{row-gap:6px}.row{margin-top:6px}#reaction{width:210px}#stars .star{width:50px;height:50px}.actions{margin-top:12px;gap:8px}.end h2{font-size:42px}}
-@media (max-height:500px){.poster h1{font-size:40px}.poster p{display:none}#levels{grid-template-columns:repeat(8,minmax(0,1fr));max-width:620px}.row{max-width:620px}.plate{width:46px;height:46px}#reaction{width:120px}.end{width:min(100%,560px)}.actions{grid-template-columns:1fr 1fr;width:auto}.end h2{font-size:34px}#hint{font-size:18px;top:68px}}
-@media (prefers-reduced-motion:reduce){.end h2,#stars .star{animation:none}}
+@media (max-height:700px){#hint{top:76px;font-size:20px;line-height:1.05;max-width:96vw}.lesson~#hint{font-size:26px;top:auto;bottom:8px}.poster{padding-top:14px}.poster h1{font-size:min(17vw,68px)}.poster p{margin-top:6px;font-size:20px}.poster.top h2{font-size:40px}.tray{padding-top:36px}.start{padding-block:24px 10px}#play{height:92px;width:min(100%,380px);padding-right:112px}#play .big{font-size:50px}.plate{width:52px;height:52px;font-size:26px}#levels{row-gap:6px}.row{margin-top:6px}#reaction{width:210px}#stars .star{width:50px;height:50px}.actions{margin-top:12px;gap:8px}.end h2{font-size:42px}}
+@media (max-height:500px){.poster h1{font-size:40px}.poster p,.poster.top p{display:none}.start{display:flex;align-items:center;justify-content:center;padding:26px 14px 4px}#play{width:330px;height:80px;margin:0}.plates{margin:0;width:350px}#levels{grid-template-columns:repeat(8,minmax(0,1fr));max-width:620px}.row{max-width:620px}.plate{width:46px;height:46px}#reaction{width:120px}.end{width:min(100%,560px)}.actions{grid-template-columns:1fr 1fr;width:auto}.end h2{font-size:34px}#hint{font-size:18px;top:68px}}
+@media (prefers-reduced-motion:reduce){.end h2,#stars .star,.poster i,#play svg,#levels-page .tray,.closing{animation:none}}

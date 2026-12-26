@@ -1,6 +1,6 @@
 import { LINE_WIDTH, WORLD, toWorld, type Hero, type Sim } from './sim.ts';
 import type { Ctx, Mood, Theme } from './theme.ts';
-import type { Level } from './types.ts';
+import type { Level, Pt } from './types.ts';
 
 export interface View { scale: number; x: number; y: number }
 
@@ -36,25 +36,11 @@ export function scenery(c: Ctx, level: Level, theme: Theme, view: View): void {
 }
 
 /** Draws everything that moves, in front of the scenery. */
-export function render(c: Ctx, sim: Sim, theme: Theme, view: View, t: number): void {
+export function render(c: Ctx, sim: Sim, theme: Theme, view: View, t: number, guide?: Pt[]): void {
   c.setTransform(view.scale, 0, 0, view.scale, view.x, view.y);
   const at = placer(c);
   const { level } = sim;
   for (const z of level.hazards) at(z.x, z.y, 0, () => theme.hazard(c, z, t));
-
-  if (level.guide && sim.phase === 'ready' && !sim.stroke) {
-    c.save();
-    c.globalAlpha = 0.75 + Math.sin(t * 4) * 0.2;
-    c.strokeStyle = theme.css['--ink'];
-    c.lineWidth = 3;
-    c.lineCap = 'round';
-    c.setLineDash([1, 9]);
-    c.lineDashOffset = -t * 14;
-    c.beginPath();
-    level.guide.forEach((p, i) => (i ? c.lineTo(p.x, p.y) : c.moveTo(p.x, p.y)));
-    c.stroke();
-    c.restore();
-  }
 
   for (const hero of sim.heroes) {
     const p = hero.body.position;
@@ -77,4 +63,28 @@ export function render(c: Ctx, sim: Sim, theme: Theme, view: View, t: number): v
   for (const wave of sim.warnings) {
     at(Math.max(30, Math.min(WORLD.w - 30, wave.x)), wave.y - (wave.kind === 'diver' ? 0 : 74), 0, () => theme.warning(c, wave, t));
   }
+  if (guide && !sim.stroke) coach(c, guide, theme, t);
+}
+
+/** A dotted line to copy, with a finger tracing it. */
+function coach(c: Ctx, guide: Pt[], theme: Theme, t: number): void {
+  c.save();
+  c.strokeStyle = theme.css['--ink'];
+  c.lineWidth = 3.6;
+  c.lineCap = 'round';
+  c.setLineDash([1, 10]);
+  c.beginPath();
+  guide.forEach((p, i) => (i ? c.lineTo(p.x, p.y) : c.moveTo(p.x, p.y)));
+  c.stroke();
+  c.setLineDash([]);
+
+  const lengths = guide.slice(1).map((p, i) => Math.hypot(p.x - guide[i].x, p.y - guide[i].y));
+  const phase = (t % 2.2) / 2.2, go = Math.min(1, phase / 0.75), eased = go * go * (3 - 2 * go);
+  let left = eased * lengths.reduce((a, b) => a + b, 0), k = 0;
+  while (k < lengths.length - 1 && left > lengths[k]) left -= lengths[k++];
+  const f = left / lengths[k], a = guide[k], b = guide[k + 1];
+  c.globalAlpha = Math.min(1, phase * 10, (1 - phase) * 8);
+  c.translate(a.x + (b.x - a.x) * f, a.y + (b.y - a.y) * f);
+  theme.finger(c);
+  c.restore();
 }

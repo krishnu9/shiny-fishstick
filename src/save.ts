@@ -1,8 +1,8 @@
 export interface LevelRecord { tries: number; wins: number; best: number; drewAgain: number }
-export interface SaveData { levels: Record<string, LevelRecord>; sound: boolean }
+export interface SaveData { levels: Record<string, LevelRecord>; sound: boolean; taught: boolean }
 
 const KEY = 'draw-to-protect-prototype-1';
-const empty = (): SaveData => ({ levels: {}, sound: true });
+const empty = (): SaveData => ({ levels: {}, sound: true, taught: false });
 
 /** Browser storage for the prototype. YouTube requires its own save feature, so only this file changes for that release. */
 export function load(): SaveData {

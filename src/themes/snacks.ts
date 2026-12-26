@@ -243,8 +243,16 @@ export const snacks: Theme = {
     won: ['Not today, forks', 'Still uneaten', 'Off the menu'],
     lost: ['Poked', 'Rude', 'Nearly lunch'],
     drop: 'golden sprinkle',
+    lessons: [
+      { say: 'Swipe across to give Pleat a roof.', done: 'Safe and sound!' },
+      { say: 'More forks! Draw again, right now.', done: 'You can always draw again.' },
+      { say: 'Swipe through the golden sprinkle.', done: 'Got it!' },
+    ],
+    missed: 'Nearly! Follow the dots.',
+    ready: 'Order up!',
   },
-  css: { '--page': '#fffefa', '--table': '#f3cf98', '--ink': INK, '--main': '#ffd34f', '--other': '#ffffff', '--line': '#ff9fb4', '--cheap': '#ffd34f', '--star': '#ffc52e', '--off': '#e9e2d6' },
+  bits: ['#ff9fb4', '#ffc52e', '#7cc4e8', '#8fcb5c', '#ee5a50'],
+  css: { '--page': '#fffefa', '--table': '#f3cf98', '--cloth': '#ee5a50', '--ink': INK, '--main': '#ffd34f', '--other': '#ffffff', '--line': '#ff9fb4', '--cheap': '#ffd34f', '--star': '#ffc52e', '--off': '#e9e2d6' },
   font: { family: 'Gochi Hand', url: gochi },
 
   backdrop(c, w, h, scale) {
@@ -361,6 +369,21 @@ export const snacks: Theme = {
       solid(c, '#f8d3a8', () => c.roundRect(-8, -3.2, 16, 6.4, 3), () => pen(c, () => { seg(c, -2.6, -4, -2.6, 4); seg(c, 2.6, -4, 2.6, 4); }, 1.2), 1.7);
     }
     c.restore();
+  },
+
+  bit(c, color) {
+    solid(c, color, () => c.roundRect(-6, -2.6, 12, 5.2, 2.6), undefined, 1.5);
+  },
+
+  finger(c) {
+    c.rotate(-0.35);
+    solid(c, '#fff', () => {
+      c.moveTo(-5, 5); c.quadraticCurveTo(-5, -1, 0.4, -1); c.quadraticCurveTo(5.6, -1, 5.6, 5); c.lineTo(6, 21);
+      c.quadraticCurveTo(12, 18, 14, 23); c.quadraticCurveTo(20, 20.4, 22, 25.6); c.quadraticCurveTo(28, 24.4, 28, 31);
+      c.quadraticCurveTo(29, 45, 21, 52); c.lineTo(1, 52); c.quadraticCurveTo(-5, 46, -12.6, 36); c.quadraticCurveTo(-15, 31, -11, 29.6); c.quadraticCurveTo(-8, 29, -5, 33); c.closePath();
+    }, undefined, 2.2);
+    pen(c, () => { seg(c, 14, 23.4, 14, 30); seg(c, 22, 26, 21.6, 32); }, 1.8);
+    solid(c, '#ee5a50', () => { c.moveTo(-1, 52); c.lineTo(23, 52); c.lineTo(24, 62); c.lineTo(-2, 62); c.closePath(); }, undefined, 2.2);
   },
 
   attacker(c, kind, t, heading) {
