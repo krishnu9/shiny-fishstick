@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Runaway Snacks prototype</title>
+<meta name="claude:search" content="Runaway Snacks, a playable prototype of a line-drawing puzzle game. Draw a line of icing to protect a dumpling, a sushi roll and a strawberry from angry cocktail forks and a hungry gull, then draw again during the attack. Eight short levels with three stars each. Cartoon kitchen look in teal, wood and pink. A draw-to-save physics game.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>/*CSS*/</style>
+</head>
+<body>
+<canvas id="view" aria-label="Game area. Draw with a finger or mouse."></canvas>
+
+<main id="menu">
+  <div class="poster"><h1 id="title"></h1><p id="tagline"></p></div>
+  <section class="tray">
+    <div id="levels" role="group" aria-label="Levels"></div>
+    <div class="row">
+      <label class="switch"><input type="checkbox" id="oneline"><span>One-line version, for comparing</span></label>
+      <button class="quiet" id="notes-open">Playtest notes</button>
+    </div>
+  </section>
+</main>
+
+<div id="hud" hidden>
+  <button class="round" id="back" aria-label="Back to levels"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+  <div class="mid">
+    <div class="bar" role="meter" aria-label="Ink left" aria-valuemin="0" aria-valuemax="100" id="bar"><i id="ink"></i><span id="marks"></span></div>
+    <p><b id="name"></b> <span id="clock"></span></p>
+  </div>
+  <button class="round" id="sound" aria-label="Sound" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6l-5 4z"/><path class="on" d="M16.5 9a4 4 0 010 6M19 6.5a8 8 0 010 11"/></svg></button>
+  <button class="round" id="again" aria-label="Start this level again"><svg viewBox="0 0 24 24"><path d="M19 12a7 7 0 11-2-5M18 3v5h-5"/></svg></button>
+</div>
+<p id="hint" hidden></p>
+
+<div id="result" class="veil" hidden>
+  <section class="card" role="dialog" aria-labelledby="verdict">
+    <h2 id="verdict"></h2>
+    <p id="why"></p>
+    <ul id="stars"></ul>
+    <div class="actions"><button id="next"></button><button class="second" id="retry">Try again</button></div>
+  </section>
+</div>
+
+<div id="notes" class="veil" hidden>
+  <section class="card wide" role="dialog" aria-labelledby="notes-title">
+    <h2 id="notes-title">Playtest notes</h2>
+    <p>Kept in this browser only. “Drew again” counts tries with a second line during the attack.</p>
+    <div class="scroll"><table><thead><tr><th>Level</th><th>Tries</th><th>Wins</th><th>Best</th><th>Drew again</th></tr></thead><tbody id="rows"></tbody></table></div>
+    <div class="actions"><button id="copy">Copy notes</button><button class="second" id="notes-close">Close</button></div>
+  </section>
+</div>
+<script>/*JS*/</script>
+</body>
+</html>
