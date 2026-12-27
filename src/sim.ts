@@ -7,7 +7,10 @@ export const WORLD = { w: 400, h: 680 };
 /** Physics always advances in steps of this many milliseconds. */
 export const STEP = 1000 / 120;
 export const LINE_WIDTH = 10;
-/** Ink drawn during the attack costs this much of the normal price. */
+/**
+ * Ink drawn during the attack costs this much of the normal price, for as much ink as the first line used.
+ * Without that limit, a tiny first line would make a whole shelter half price.
+ */
 export const ATTACK_INK_COST = 0.5;
 /** Lines shorter than this are ignored and cost nothing. */
 export const MIN_LINE = 30;
@@ -87,6 +90,9 @@ export class Sim {
   private blocks: Matter.Body[];
   private spawned = new Set<Wave>();
   private strokeCost = 0;
+  /** Length that can still be drawn at the lower price, and how much of it the current line has taken. */
+  private cheapLeft = 0;
+  private strokeCheap = 0;
   private strokeTouchedDrop = false;
   private seed = 7;
 
@@ -138,6 +144,11 @@ export class Sim {
     return drop && !this.options.oneLine ? [mark] : [mark, mark * 0.6];
   }
 
+  /** True while the next bit of line costs less than usual. */
+  get cheap(): boolean {
+    return this.phase === 'attack' && this.canDraw && this.cheapLeft > this.strokeCheap;
+  }
+
   get canDraw(): boolean {
     if (this.phase === 'ready') return true;
     return this.phase === 'attack' && !this.options.oneLine && this.inkLeft > 0;
@@ -171,7 +182,7 @@ export class Sim {
 
   strokeStart(p: Pt): boolean {
     if (!this.canDraw || this.stroke) return false;
-    this.strokeCost = 0;
+    this.strokeCost = this.strokeCheap = 0;
     this.strokeTouchedDrop = false;
     this.stroke = this.blocked(p, p) ? [] : [{ ...p }];
     return true;
@@ -196,10 +207,12 @@ export class Sim {
       const p = [{ x: from.x + dx, y: from.y + dy }, { x: from.x + dx, y: from.y }, { x: from.x, y: from.y + dy }]
         .find(q => dist(q, from) > 1.5 && !this.blocked(from, q));
       if (!p) return;
-      const price = dist(from, p) * (this.phase === 'attack' ? ATTACK_INK_COST : 1);
+      const length = dist(from, p), cheap = Math.min(length, this.cheapLeft - this.strokeCheap);
+      const price = length - cheap * (1 - ATTACK_INK_COST);
       if (this.inkUsed + this.strokeCost + price > this.inkTotal) return;
       this.stroke.push(p);
       this.strokeCost += price;
+      this.strokeCheap += cheap;
       const drop = this.drop;
       if (drop && distToSegment(drop, from, p) < DROP_REACH) this.strokeTouchedDrop = true;
     }
@@ -209,17 +222,21 @@ export class Sim {
   strokeEnd(): boolean {
     const pts = this.stroke;
     this.stroke = null;
-    const cost = this.strokeCost;
-    this.strokeCost = 0;
+    const cost = this.strokeCost, cheap = this.strokeCheap;
+    this.strokeCost = this.strokeCheap = 0;
     if (!pts || (this.phase !== 'ready' && this.phase !== 'attack')) return false;
     let length = 0;
     for (let i = 1; i < pts.length; i++) length += dist(pts[i - 1], pts[i]);
     if (length < MIN_LINE) return false;
     this.inkUsed += cost;
+    this.cheapLeft -= cheap;
     this.linesDrawn++;
     if (this.strokeTouchedDrop) this.dropCaught = true;
     this.solidify(pts);
-    if (this.phase === 'ready') this.phase = 'attack';
+    if (this.phase === 'ready') {
+      this.phase = 'attack';
+      this.cheapLeft = cost;
+    }
     return true;
   }
 

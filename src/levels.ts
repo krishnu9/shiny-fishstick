@@ -23,8 +23,8 @@ export const LEVELS: Level[] = [
   },
   {
     name: 'Second helping',
-    hint: 'More are coming on the right. Draw again during the attack: it costs half.',
-    time: 9, ink: 300, mark: 0.45,
+    hint: 'More are coming on the right. A second line costs half, up to the length of your first.',
+    time: 9, ink: 300, mark: 0.3,
     blocks: [
       { x: 200, y: 565, w: 360, h: 70 },
       { x: 35, y: 455, w: 30, h: 150 }, { x: 365, y: 455, w: 30, h: 150 },
@@ -52,7 +52,7 @@ export const LEVELS: Level[] = [
   {
     name: 'Table for two',
     hint: 'Two friends, two ways in. Who needs you first?',
-    time: 10, ink: 360, mark: 0.36,
+    time: 10, ink: 360, mark: 0.3,
     blocks: [
       { x: 200, y: 565, w: 390, h: 70 }, { x: 180, y: 425, w: 34, h: 210 },
       { x: 26, y: 470, w: 32, h: 120 }, { x: 374, y: 440, w: 32, h: 180 },
@@ -69,10 +69,10 @@ export const LEVELS: Level[] = [
   {
     name: 'Big bird',
     hint: 'The Gull pushes hard. Brace your line against something solid.',
-    time: 10, ink: 340, mark: 0.4,
+    time: 10, ink: 340, mark: 0.37,
     blocks: [
       { x: 200, y: 565, w: 390, h: 70 }, { x: 35, y: 455, w: 30, h: 150 },
-      { x: 175, y: 398, w: 80, h: 36 }, { x: 175, y: 305, w: 30, h: 150 },
+      { x: 145, y: 460, w: 110, h: 36 }, { x: 145, y: 335, w: 30, h: 210 },
       { x: 306, y: 519, w: 20, h: 22 },
     ],
     hazards: [],
@@ -86,7 +86,7 @@ export const LEVELS: Level[] = [
   {
     name: 'Slippery slope',
     hint: '{hero} rolls. Give them something to stop against.',
-    time: 10, ink: 380, mark: 0.58,
+    time: 10, ink: 380, mark: 0.63,
     blocks: [
       { x: 150, y: 480, w: 280, h: 30, a: 0.3 }, { x: 40, y: 560, w: 80, h: 240 },
       { x: 275, y: 498, w: 14, h: 16, a: 0.3 },
@@ -102,7 +102,7 @@ export const LEVELS: Level[] = [
   {
     name: 'The whole menu',
     hint: 'Catch one, guard one, and save some {ink} for the bird.',
-    time: 12, ink: 520, mark: 0.35,
+    time: 12, ink: 520, mark: 0.28,
     blocks: [
       { x: 45, y: 570, w: 90, h: 100 }, { x: 300, y: 570, w: 200, h: 100 },
       { x: 232, y: 460, w: 26, h: 120 }, { x: 386, y: 450, w: 28, h: 140 },

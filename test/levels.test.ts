@@ -53,6 +53,30 @@ test('ink costs half during the attack', () => {
   expect(1 - sim.inkLeft - first).toBeCloseTo(first / 2, 5);
 });
 
+test('only as much ink as the first line used is half price', () => {
+  const sim = new Sim(LEVELS[2]);
+  sim.draw(points('60,250 100,250'));
+  expect(sim.cheap).toBe(true);
+  sim.draw(points('60,280 160,280'));
+  // 40 at full price, then 40 at half price and 60 at full price.
+  expect((1 - sim.inkLeft) * LEVELS[2].ink).toBeCloseTo(40 + 20 + 60, 5);
+  expect(sim.cheap).toBe(false);
+});
+
+test('a line that is too short does not use up the half price', () => {
+  const sim = new Sim(LEVELS[2]);
+  sim.draw(points('60,250 100,250'));
+  expect(sim.draw(points('60,280 80,280'))).toBe(false);
+  const before = sim.inkLeft;
+  sim.draw(points('60,280 100,280'));
+  expect((before - sim.inkLeft) * LEVELS[2].ink).toBeCloseTo(20, 5);
+});
+
+test.each([2, 5, 6])('a throwaway first line costs level index %i its ink star', i => {
+  const [first, ...rest] = THREE_STARS[i];
+  expect(play(i, [[0, '12,40 12,74'], [0.3, first[1]], ...rest]).stars.ink).toBe(false);
+});
+
 test('the one-line variant refuses a second line', () => {
   const sim = new Sim(LEVELS[2], { oneLine: true });
   expect(sim.draw(points('60,250 160,250'))).toBe(true);

@@ -2,7 +2,7 @@ import { Effects } from './effects.ts';
 import { LEVELS } from './levels.ts';
 import { fit, render, scenery, type View } from './render.ts';
 import { load, record, save } from './save.ts';
-import { ATTACK_INK_COST, STEP, Sim, WORLD } from './sim.ts';
+import { STEP, Sim, WORLD } from './sim.ts';
 import { Sound } from './sound.ts';
 import type { Mood } from './theme.ts';
 import { snacks } from './themes/snacks.ts';
@@ -279,7 +279,7 @@ canvas.addEventListener('pointercancel', lift);
 function hud(s: Sim): void {
   const left = s.inkLeft;
   $('bar').style.setProperty('--left', String(left));
-  $('bar').classList.toggle('half', s.phase === 'attack' && s.canDraw && ATTACK_INK_COST < 1);
+  $('bar').classList.toggle('half', s.cheap);
   $('bar').setAttribute('aria-valuenow', String(Math.round(left * 100)));
   s.inkMarks.forEach((m, i) => $('marks').children[i]?.classList.toggle('gone', left < m));
   const seconds = Math.ceil(Math.max(0, s.level.time - s.time));
