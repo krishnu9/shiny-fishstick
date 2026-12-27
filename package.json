@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "build": "node tools/build.mjs",
+    "build:itch": "npm run build && node tools/build-itch.mjs",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },

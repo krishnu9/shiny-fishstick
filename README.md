@@ -7,6 +7,7 @@ npm install
 npm test            # replays recorded solutions for every level
 npm run typecheck
 npm run build       # writes dist/index.html, which runs on its own
+npm run build:itch  # writes dist/runaway-snacks-itch.zip, ready to upload to itch.io
 ```
 
 | File | What it holds |
